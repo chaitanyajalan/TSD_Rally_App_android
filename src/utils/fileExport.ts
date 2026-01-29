@@ -1,0 +1,54 @@
+import { Capacitor } from '@capacitor/core';
+
+export const exportCSV = async (filename: string, content: string) => {
+    let handled = false;
+
+    if (Capacitor.isNativePlatform()) {
+        try {
+            // Dynamically import to avoid build-time resolution errors if plugins aren't installed
+            // @ts-ignore
+            const { Filesystem, Directory, Encoding } = await import(/* @vite-ignore */ '@capacitor/filesystem');
+            // @ts-ignore
+            const { Share } = await import(/* @vite-ignore */ '@capacitor/share');
+
+            // 1. Write file to temporary storage
+            const result = await Filesystem.writeFile({
+                path: filename,
+                data: content,
+                directory: Directory.Cache,
+                encoding: Encoding.UTF8,
+            });
+
+            // 2. Share the file
+            await Share.share({
+                title: 'Export Rally Data',
+                text: 'Sharing rally CSV data',
+                url: result.uri,
+                dialogTitle: 'Save or Share CSV',
+            });
+            handled = true;
+        } catch (error) {
+            console.warn('Native export failed (plugins might be missing):', error);
+            // Fall through to web method
+        }
+    }
+
+    if (!handled) {
+        // Web Fallback: Standard Blob + Download Link
+        try {
+            const blob = new Blob([content], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.setAttribute('href', url);
+            link.setAttribute('download', filename);
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+        } catch (e) {
+            console.error('Web export failed:', e);
+            alert('Export failed. If you are on a phone, make sure to install the required plugins.');
+        }
+    }
+};
