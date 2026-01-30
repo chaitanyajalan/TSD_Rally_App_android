@@ -19,6 +19,7 @@ export const Dashboard: React.FC = () => {
     // Modal States
     const [showTC, setShowTC] = useState(false);
     const [showSetOdo, setShowSetOdo] = useState(false);
+    const [showIdealTime, setShowIdealTime] = useState(false);
     const [odoInput, setOdoInput] = useState("");
     const [isNewInput, setIsNewInput] = useState(true);
 
@@ -203,13 +204,16 @@ export const Dashboard: React.FC = () => {
                     </div>
                 </div>
 
-                {/* Row 4: Ideal Time (Larger) */}
-                <div className="bg-gray-900/50 p-4 rounded-lg border border-gray-800/50 flex justify-center items-center gap-4">
-                    <span className="text-gray-500 text-sm uppercase font-bold">Ideal Time</span>
-                    <span className="text-4xl font-mono font-bold text-gray-300">
+                {/* Row 4: Ideal Time (Clickable) */}
+                <button
+                    onClick={() => setShowIdealTime(true)}
+                    className="bg-gray-900/50 p-4 rounded-lg border border-gray-800/50 flex flex-col justify-center items-center gap-2 active:bg-gray-800/50 transition-colors"
+                >
+                    <span className="text-5xl font-mono font-bold text-gray-300">
                         {idealTime ? formatTime(new Date(idealTime)) : "--:--:--"}
                     </span>
-                </div>
+                    <span className="text-[10px] text-gray-500 uppercase font-bold">Ideal Time (Tap to Enlarge)</span>
+                </button>
             </div>
 
             {/* Controls */}
@@ -315,6 +319,22 @@ export const Dashboard: React.FC = () => {
                                 CONFIRM
                             </button>
                         </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Ideal Time Modal */}
+            {showIdealTime && (
+                <div
+                    className="absolute inset-0 bg-black/95 z-50 flex items-center justify-center p-4"
+                    onClick={() => setShowIdealTime(false)}
+                >
+                    <div className="text-center">
+                        <div className="text-xs text-gray-500 uppercase font-bold mb-4">Ideal Time</div>
+                        <div className="text-7xl font-mono font-bold text-blue-400">
+                            {idealTime ? formatTime(new Date(idealTime)) : "--:--:--"}
+                        </div>
+                        <div className="text-sm text-gray-500 mt-8">Tap anywhere to close</div>
                     </div>
                 </div>
             )}

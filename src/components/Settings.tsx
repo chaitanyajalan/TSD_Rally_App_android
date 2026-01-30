@@ -1,11 +1,15 @@
 import React, { useState, useEffect } from 'react';
 import { useRallyStore } from '../store/rallyStore';
-import { ArrowLeft, Save, Plus, Minus } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { ArrowLeft, Save, Plus, Minus, Map, List, History } from 'lucide-react';
+import { useNavigate, Link } from 'react-router-dom';
 import { formatTime } from '../utils/rallyMath';
 
 export const Settings: React.FC = () => {
-    const { deadTime, setDeadTime, odoPrecision, setOdoPrecision, clockAdjustment, adjustClock } = useRallyStore();
+    const {
+        deadTime, setDeadTime, odoPrecision, setOdoPrecision,
+        clockAdjustment, adjustClock, lastGpsFixTime, lastAppAtGpsFixTime,
+        resetClockAdjustment
+    } = useRallyStore();
     const navigate = useNavigate();
     const [now, setNow] = useState(Date.now());
 
@@ -13,6 +17,17 @@ export const Settings: React.FC = () => {
         const interval = setInterval(() => setNow(Date.now()), 100);
         return () => clearInterval(interval);
     }, []);
+
+    const handleSyncToGps = () => {
+        if (lastGpsFixTime && lastAppAtGpsFixTime) {
+            // Difference between GPS time and App time at the moment of fix
+            const diff = lastGpsFixTime - lastAppAtGpsFixTime;
+            useRallyStore.setState({ clockAdjustment: diff });
+            alert(`Clock synced to GPS time (Offset: ${(diff / 1000).toFixed(1)}s)`);
+        } else {
+            alert("No GPS fix available yet. Please wait for a green GPS indicator.");
+        }
+    };
 
     return (
         <div className="flex flex-col h-full bg-black text-white p-4">
@@ -35,12 +50,28 @@ export const Settings: React.FC = () => {
                                 </div>
                                 <div className="text-xs text-gray-500 mt-2">Adjusted Rally Time</div>
                             </div>
+
+                            <div className="grid grid-cols-2 gap-3 mb-4">
+                                <button
+                                    onClick={handleSyncToGps}
+                                    className="bg-blue-600/20 text-blue-400 border border-blue-500/30 py-3 rounded-lg font-bold text-sm hover:bg-blue-600/30 transition-colors"
+                                >
+                                    SYNC TO GPS
+                                </button>
+                                <button
+                                    onClick={resetClockAdjustment}
+                                    className="bg-gray-800 text-gray-300 border border-gray-700 py-3 rounded-lg font-bold text-sm hover:bg-gray-700 transition-colors"
+                                >
+                                    SYNC TO PHONE
+                                </button>
+                            </div>
+
                             <div className="flex items-center gap-4">
                                 <button
                                     onClick={() => adjustClock(-1)}
                                     className="flex-1 bg-red-600 text-white py-4 rounded-lg font-bold flex items-center justify-center gap-2 active:bg-red-700 transition-colors"
                                 >
-                                    <Minus size={20} /> 1 SEC
+                                    <Minus size={20} /> 1
                                 </button>
                                 <div className="flex-1 bg-black border border-gray-700 p-4 rounded-lg text-center">
                                     <div className="text-2xl font-mono text-white">
@@ -51,7 +82,7 @@ export const Settings: React.FC = () => {
                                     onClick={() => adjustClock(1)}
                                     className="flex-1 bg-green-600 text-white py-4 rounded-lg font-bold flex items-center justify-center gap-2 active:bg-green-700 transition-colors"
                                 >
-                                    <Plus size={20} /> 1 SEC
+                                    <Plus size={20} /> 1
                                 </button>
                             </div>
                             <p className="text-xs text-gray-500 mt-2">Adjust the device clock to sync with official rally time.</p>
@@ -90,6 +121,24 @@ export const Settings: React.FC = () => {
                             </div>
                             <p className="text-xs text-gray-500 mt-2">Choose between 1 meter (3 decimals) or 10 meter (2 decimals) precision.</p>
                         </div>
+                    </div>
+                </section>
+
+                <section className="bg-gray-900 p-6 rounded-xl border border-gray-800">
+                    <h2 className="text-sm font-bold text-blue-400 uppercase tracking-wider mb-4">Navigation</h2>
+                    <div className="grid grid-cols-3 gap-4">
+                        <Link to="/" className="flex flex-col items-center gap-2 p-4 bg-black border border-gray-700 rounded-lg text-gray-400 hover:text-white hover:border-blue-500 transition-colors">
+                            <Map size={28} />
+                            <span className="text-xs font-bold">Rally</span>
+                        </Link>
+                        <Link to="/chart" className="flex flex-col items-center gap-2 p-4 bg-black border border-gray-700 rounded-lg text-gray-400 hover:text-white hover:border-blue-500 transition-colors">
+                            <List size={28} />
+                            <span className="text-xs font-bold">Chart</span>
+                        </Link>
+                        <Link to="/log" className="flex flex-col items-center gap-2 p-4 bg-black border border-gray-700 rounded-lg text-gray-400 hover:text-white hover:border-blue-500 transition-colors">
+                            <History size={28} />
+                            <span className="text-xs font-bold">Log</span>
+                        </Link>
                     </div>
                 </section>
 

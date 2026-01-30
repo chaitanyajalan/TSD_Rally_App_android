@@ -3,13 +3,12 @@ import { registerPlugin } from '@capacitor/core';
 import type { BackgroundGeolocationPlugin } from '@capacitor-community/background-geolocation';
 import { KeepAwake } from '@capacitor-community/keep-awake';
 import { useEffect, useState } from 'react';
-import { BrowserRouter as Router, Routes, Route, Link } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { Dashboard } from './components/Dashboard';
 import { RallyLog } from './components/RallyLog';
 import { SpeedChartManager } from './components/SpeedChartManager';
 import { Settings } from './components/Settings';
 import { useRallyStore } from './store/rallyStore';
-import { Map, List, History, Settings as SettingsIcon } from 'lucide-react';
 
 const BackgroundGeolocation = registerPlugin<BackgroundGeolocationPlugin>("BackgroundGeolocation");
 
@@ -68,7 +67,9 @@ function App() {
                             const rawSpeed = (pos.speed || 0) * 3.6;
                             smoothedSpeed = speedAlpha * rawSpeed + (1 - speedAlpha) * smoothedSpeed;
                             const finalSpeed = (smoothedSpeed < 0.3 && currentAccuracy > 30) ? 0 : smoothedSpeed;
-                            useRallyStore.getState().setCurrentSpeed(finalSpeed);
+                            const store = useRallyStore.getState();
+                            store.setCurrentSpeed(finalSpeed);
+                            if (pos.time) store.setGpsFixTime(pos.time, Date.now());
 
                             if (lastPos) {
                                 if (currentAccuracy < 50) {
@@ -103,7 +104,9 @@ function App() {
                             const rawSpeed = (pos.coords.speed || 0) * 3.6;
                             smoothedSpeed = speedAlpha * rawSpeed + (1 - speedAlpha) * smoothedSpeed;
                             const finalSpeed = (smoothedSpeed < 0.3 && currentAccuracy > 30) ? 0 : smoothedSpeed;
-                            useRallyStore.getState().setCurrentSpeed(finalSpeed);
+                            const store = useRallyStore.getState();
+                            store.setCurrentSpeed(finalSpeed);
+                            if (pos.timestamp) store.setGpsFixTime(pos.timestamp, Date.now());
                             if (lastPos) {
                                 if (currentAccuracy < 50) {
                                     const d = getDistanceFromLatLonInKm(lastPos.latitude, lastPos.longitude, pos.coords.latitude, pos.coords.longitude);
@@ -179,26 +182,6 @@ function App() {
                         <Route path="/settings" element={<Settings />} />
                     </Routes>
                 </div>
-
-                {/* Bottom Nav */}
-                <nav className="h-16 bg-gray-900 border-t border-gray-800 flex justify-around items-center shrink-0">
-                    <Link to="/" className="flex flex-col items-center text-gray-400 hover:text-white">
-                        <Map size={24} />
-                        <span className="text-xs">Rally</span>
-                    </Link>
-                    <Link to="/chart" className="flex flex-col items-center text-gray-400 hover:text-white">
-                        <List size={24} />
-                        <span className="text-xs">Chart</span>
-                    </Link>
-                    <Link to="/log" className="flex flex-col items-center text-gray-400 hover:text-white">
-                        <History size={24} />
-                        <span className="text-xs">Log</span>
-                    </Link>
-                    <Link to="/settings" className="flex flex-col items-center text-gray-400 hover:text-white">
-                        <SettingsIcon size={24} />
-                        <span className="text-xs">Settings</span>
-                    </Link>
-                </nav>
             </div>
         </Router>
     );

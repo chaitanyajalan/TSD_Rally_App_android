@@ -9,6 +9,8 @@ interface RallyStore extends RallyStatus {
     lastGpsTimestamp: number;
     lastGpsSpeed: number; // raw speed for extrapolation
     clockAdjustment: number; // in milliseconds
+    lastGpsFixTime: number | null; // actual timestamp from GPS satellite
+    lastAppAtGpsFixTime: number | null; // app clock time when GPS fix was received
 
     // Actions
     setStartTime: (time: number) => void;
@@ -21,6 +23,8 @@ interface RallyStore extends RallyStatus {
     setCurrentSpeed: (speed: number) => void;
     setOdoPrecision: (precision: '1m' | '10m') => void;
     adjustClock: (seconds: number) => void; // Adjust clock by +/- seconds
+    setGpsFixTime: (gpsTime: number, appTime: number) => void;
+    resetClockAdjustment: () => void;
     clearLog: () => void;
     quitApp: () => void;
 }
@@ -42,6 +46,8 @@ export const useRallyStore = create<RallyStore>()(
             lastGpsTimestamp: Date.now(),
             lastGpsSpeed: 0,
             clockAdjustment: 0,
+            lastGpsFixTime: null,
+            lastAppAtGpsFixTime: null,
 
             setStartTime: (time) => set({ startTime: time, legStartTime: time, baseOdo: 0 }),
             setDeadTime: (seconds) => set({ deadTime: seconds }),
@@ -78,6 +84,13 @@ export const useRallyStore = create<RallyStore>()(
             adjustClock: (seconds) => set((state) => ({
                 clockAdjustment: state.clockAdjustment + (seconds * 1000)
             })),
+
+            setGpsFixTime: (gpsTime, appTime) => set({
+                lastGpsFixTime: gpsTime,
+                lastAppAtGpsFixTime: appTime
+            }),
+
+            resetClockAdjustment: () => set({ clockAdjustment: 0 }),
 
             clearLog: () => set({ tcLog: [] }),
 
