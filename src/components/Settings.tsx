@@ -1,11 +1,18 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { useRallyStore } from '../store/rallyStore';
-import { ArrowLeft, Save } from 'lucide-react';
+import { ArrowLeft, Save, Plus, Minus } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { formatTime } from '../utils/rallyMath';
 
 export const Settings: React.FC = () => {
-    const { deadTime, setDeadTime, odoPrecision, setOdoPrecision } = useRallyStore();
+    const { deadTime, setDeadTime, odoPrecision, setOdoPrecision, clockAdjustment, adjustClock } = useRallyStore();
     const navigate = useNavigate();
+    const [now, setNow] = useState(Date.now());
+
+    useEffect(() => {
+        const interval = setInterval(() => setNow(Date.now()), 100);
+        return () => clearInterval(interval);
+    }, []);
 
     return (
         <div className="flex flex-col h-full bg-black text-white p-4">
@@ -20,6 +27,35 @@ export const Settings: React.FC = () => {
                 <section className="bg-gray-900 p-6 rounded-xl border border-gray-800">
                     <h2 className="text-sm font-bold text-blue-400 uppercase tracking-wider mb-4">Rally Timing</h2>
                     <div className="space-y-4">
+                        <div>
+                            <label className="block text-gray-400 text-sm mb-2">Clock Adjustment</label>
+                            <div className="bg-black border border-gray-700 p-4 rounded-lg text-center mb-4">
+                                <div className="text-5xl font-mono font-bold text-blue-400">
+                                    {formatTime(new Date(now + clockAdjustment))}
+                                </div>
+                                <div className="text-xs text-gray-500 mt-2">Adjusted Rally Time</div>
+                            </div>
+                            <div className="flex items-center gap-4">
+                                <button
+                                    onClick={() => adjustClock(-1)}
+                                    className="flex-1 bg-red-600 text-white py-4 rounded-lg font-bold flex items-center justify-center gap-2 active:bg-red-700 transition-colors"
+                                >
+                                    <Minus size={20} /> 1 SEC
+                                </button>
+                                <div className="flex-1 bg-black border border-gray-700 p-4 rounded-lg text-center">
+                                    <div className="text-2xl font-mono text-white">
+                                        {clockAdjustment >= 0 ? '+' : ''}{(clockAdjustment / 1000).toFixed(1)}s
+                                    </div>
+                                </div>
+                                <button
+                                    onClick={() => adjustClock(1)}
+                                    className="flex-1 bg-green-600 text-white py-4 rounded-lg font-bold flex items-center justify-center gap-2 active:bg-green-700 transition-colors"
+                                >
+                                    <Plus size={20} /> 1 SEC
+                                </button>
+                            </div>
+                            <p className="text-xs text-gray-500 mt-2">Adjust the device clock to sync with official rally time.</p>
+                        </div>
                         <div>
                             <label className="block text-gray-400 text-sm mb-2">Dead Time (Seconds)</label>
                             <input

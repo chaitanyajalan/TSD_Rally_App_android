@@ -8,6 +8,7 @@ interface RallyStore extends RallyStatus {
     tcLog: TCLogEntry[];
     lastGpsTimestamp: number;
     lastGpsSpeed: number; // raw speed for extrapolation
+    clockAdjustment: number; // in milliseconds
 
     // Actions
     setStartTime: (time: number) => void;
@@ -19,6 +20,7 @@ interface RallyStore extends RallyStatus {
     resetLeg: (hitTime: number, tcOdo: number, nextStartTime: number) => void; // For TC reset
     setCurrentSpeed: (speed: number) => void;
     setOdoPrecision: (precision: '1m' | '10m') => void;
+    adjustClock: (seconds: number) => void; // Adjust clock by +/- seconds
     clearLog: () => void;
     quitApp: () => void;
 }
@@ -39,6 +41,7 @@ export const useRallyStore = create<RallyStore>()(
             odoPrecision: '1m',
             lastGpsTimestamp: Date.now(),
             lastGpsSpeed: 0,
+            clockAdjustment: 0,
 
             setStartTime: (time) => set({ startTime: time, legStartTime: time, baseOdo: 0 }),
             setDeadTime: (seconds) => set({ deadTime: seconds }),
@@ -71,6 +74,10 @@ export const useRallyStore = create<RallyStore>()(
             setCurrentSpeed: (speed) => set({ currentSpeed: speed, lastGpsSpeed: speed, lastGpsTimestamp: Date.now() }),
 
             setOdoPrecision: (precision) => set({ odoPrecision: precision }),
+
+            adjustClock: (seconds) => set((state) => ({
+                clockAdjustment: state.clockAdjustment + (seconds * 1000)
+            })),
 
             clearLog: () => set({ tcLog: [] }),
 

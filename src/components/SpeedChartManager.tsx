@@ -3,7 +3,8 @@ import { useRallyStore } from '../store/rallyStore';
 import { SpeedChartItem } from '../types';
 import { Plus, Trash2, Play, Download, Upload } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { exportCSV } from '../utils/fileExport';
+import { exportCSV, exportExcel } from '../utils/fileExport';
+import * as XLSX from 'xlsx';
 
 export const SpeedChartManager: React.FC = () => {
     // Initialize local state from store if available
@@ -168,6 +169,46 @@ export const SpeedChartManager: React.FC = () => {
         exportCSV(`speed_chart_${new Date().toISOString().split('T')[0]}.csv`, csvContent);
     };
 
+    const handleExportExcel = async () => {
+        try {
+            // Prepare data for Excel
+            const data = localChart.map(item => {
+                const zoneName = 'ZR1';
+
+                // Always export as speed, even if entry is in TIME
+                let speed = item.value;
+                if (item.type === 'TIME') {
+                    const dist = item.endOdo - item.startOdo;
+                    if (dist > 0 && item.value > 0) {
+                        speed = dist / (item.value / 3600);
+                    } else {
+                        speed = 0;
+                    }
+                }
+
+                return {
+                    'ZR NAME*': zoneName,
+                    'FROM*': parseFloat(item.startOdo.toFixed(3)),
+                    'TO*': parseFloat(item.endOdo.toFixed(3)),
+                    'SPEED 1*': parseFloat(speed.toFixed(1))
+                };
+            });
+
+            // Create worksheet from data
+            const ws = XLSX.utils.json_to_sheet(data);
+
+            // Create workbook
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Speed Chart');
+
+            // Use exportExcel utility for mobile compatibility
+            await exportExcel(`speed_chart_${new Date().toISOString().split('T')[0]}.xlsx`, wb);
+        } catch (err) {
+            console.error('Failed to export Excel file:', err);
+            alert('Failed to export Excel file. Please try again.');
+        }
+    };
+
     const handleImport = (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
         if (!file) return;
@@ -252,9 +293,12 @@ export const SpeedChartManager: React.FC = () => {
                     </button>
                 </div>
 
-                <div className="grid grid-cols-3 gap-2 px-2">
+                <div className="grid grid-cols-4 gap-2 px-2">
                     <button onClick={handleExport} className="bg-gray-900 text-blue-400 p-3 rounded-lg text-[10px] font-bold border border-blue-900/30 flex flex-col items-center justify-center gap-1">
                         <Download size={16} /> EXPORT CSV
+                    </button>
+                    <button onClick={handleExportExcel} className="bg-gray-900 text-green-400 p-3 rounded-lg text-[10px] font-bold border border-green-900/30 flex flex-col items-center justify-center gap-1">
+                        <Download size={16} /> EXPORT EXCEL
                     </button>
                     <label className="bg-gray-900 text-blue-400 p-3 rounded-lg text-[10px] font-bold border border-blue-900/30 flex flex-col items-center justify-center gap-1 cursor-pointer">
                         <Upload size={16} /> IMPORT CSV

@@ -8,7 +8,7 @@ export const Dashboard: React.FC = () => {
     const {
         currentOdo, startTime, speedChart, baseOdo,
         nudgeOdo, setManualCorrection, resetLeg, deadTime, currentSpeed, odoPrecision,
-        lastGpsSpeed, lastGpsTimestamp
+        lastGpsSpeed, lastGpsTimestamp, clockAdjustment
     } = useRallyStore();
 
     const navigate = useNavigate();
@@ -45,9 +45,10 @@ export const Dashboard: React.FC = () => {
         }
     }, [now, lastGpsTimestamp]);
 
-    // Ideal Time Calculation
+    // Ideal Time Calculation (apply clock adjustment)
+    const adjustedNow = now + clockAdjustment;
     const idealTime = startTime ? calculateIdealTime(displayOdo, speedChart, startTime, baseOdo) : null;
-    const diffSeconds = idealTime ? (now - idealTime) / 1000 : 0;
+    const diffSeconds = idealTime ? (adjustedNow - idealTime) / 1000 : 0;
 
     // Status Logic
     let statusColor = "text-yellow-500";
@@ -148,7 +149,7 @@ export const Dashboard: React.FC = () => {
             {/* Top Bar: Clock & Settings */}
             <div className="flex justify-between items-center mb-4">
                 <div className="text-4xl font-mono font-bold text-blue-400">
-                    {formatTime(new Date(now))}
+                    {formatTime(new Date(now + clockAdjustment))}
                 </div>
                 <button onClick={() => navigate('/settings')} className="p-2 text-gray-400">
                     <SettingsIcon />
@@ -202,10 +203,10 @@ export const Dashboard: React.FC = () => {
                     </div>
                 </div>
 
-                {/* Row 4: Ideal Time (Smaller now) */}
-                <div className="bg-gray-900/50 p-2 rounded-lg border border-gray-800/50 flex justify-center items-center gap-4">
-                    <span className="text-gray-500 text-[10px] uppercase font-bold">Ideal Time</span>
-                    <span className="text-xl font-mono font-bold text-gray-300">
+                {/* Row 4: Ideal Time (Larger) */}
+                <div className="bg-gray-900/50 p-4 rounded-lg border border-gray-800/50 flex justify-center items-center gap-4">
+                    <span className="text-gray-500 text-sm uppercase font-bold">Ideal Time</span>
+                    <span className="text-4xl font-mono font-bold text-gray-300">
                         {idealTime ? formatTime(new Date(idealTime)) : "--:--:--"}
                     </span>
                 </div>
